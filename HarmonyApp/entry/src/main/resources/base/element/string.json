@@ -1,0 +1,8 @@
+{
+  "string": [
+    {"name": "app_name", "value": "成绩分析"},
+    {"name": "module_desc", "value": "学生成绩分析工具"},
+    {"name": "EntryAbility_desc", "value": "成绩分析主页面"},
+    {"name": "EntryAbility_label", "value": "成绩分析"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "com.scoreanalyzer.harmony",
+  "version": "1.0.0",
+  "description": "成绩分析 HarmonyOS App",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    "@ohos/hvigor-ohos-plugin": "file:local_plugins/hvigor-ohos-plugin"
+  },
+  "devDependencies": {},
+  "dynamicDependencies": {}
+}

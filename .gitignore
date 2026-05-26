@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Python analysis scripts
+analyze_excel.py
+parse_excel.py
+
+# macOS
+.DS_Store
+
+# CodeGraph index
+.codegraph/
+
+# Claude local settings
+.claude/
+
+# HarmonyApp build cache and local deps
+HarmonyApp/.hvigor/
+HarmonyApp/.idea/
+HarmonyApp/entry/build/
+HarmonyApp/local_plugins/
+.hvigor/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>学生成绩分析工具</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1a73e8, #0d47a1);
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header h1 { font-size: 17px; font-weight: 600; }
+    .header .status { font-size: 11px; opacity: 0.9; }
+
+    .toolbar {
+      background: white;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #e0e0e0;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 48px;
+      z-index: 99;
+    }
+
+    .toolbar button {
+      background: #1a73e8; color: white; border: none;
+      padding: 7px 14px; border-radius: 6px; cursor: pointer;
+      font-size: 13px; font-weight: 500; white-space: nowrap;
+    }
+    .toolbar button:active { background: #1557b0; }
+
+    .toolbar select, .toolbar input[type="number"] {
+      padding: 6px 8px; border: 1px solid #d0d0d0; border-radius: 6px;
+      font-size: 13px; background: white; max-width: 90px;
+    }
+
+    .toolbar label { font-size: 12px; color: #666; white-space: nowrap; font-weight: 500; }
+    .divider { width: 1px; height: 20px; background: #e0e0e0; margin: 0 2px; }
+
+    .welcome {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: calc(100vh - 100px); color: #999;
+    }
+    .welcome .icon { font-size: 56px; margin-bottom: 16px; }
+    .welcome h2 { font-size: 18px; color: #666; margin-bottom: 8px; }
+    .welcome p { font-size: 13px; color: #999; }
+
+    .dashboard { display: none; padding: 12px; gap: 12px; }
+
+    .section-title {
+      font-size: 14px; font-weight: 600; color: #1a73e8;
+      padding: 8px 0 2px 0; border-bottom: 2px solid #1a73e8; margin-bottom: 10px;
+    }
+
+    .chart-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-bottom: 12px;
+    }
+    .chart-row.full { grid-template-columns: 1fr; }
+
+    .chart-card {
+      background: white; border-radius: 10px; padding: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); min-height: 300px;
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-card .chart-container { width: 100%; height: 280px; }
+    .chart-card .chart-container.tall { height: 340px; }
+    .chart-card .chart-container.extra-tall { height: 400px; }
+
+    /* 表格 */
+    .overview-card {
+      background: white; border-radius: 10px; padding: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .overview-table {
+      width: 100%; border-collapse: collapse; font-size: 11px;
+    }
+    .overview-table th {
+      background: #1a73e8; color: white;
+      padding: 6px 8px; text-align: center; font-weight: 500;
+      white-space: nowrap;
+    }
+    .overview-table td {
+      padding: 5px 8px; text-align: center;
+      border-bottom: 1px solid #eee; font-size: 11px;
+    }
+    .overview-table tr:hover td { background: #f5f8ff; }
+    .overview-table .cls-name { font-weight: 600; color: #1a73e8; text-align: left; }
+    .overview-table .total-row td { font-weight: 700; background: #f0f2f5; border-top: 2px solid #ccc; }
+    .overview-table .total-row .cls-name { color: #333; }
+    .missing { color: #e74c3c; font-size: 10px; margin-left: 1px; }
+    .overview-note { margin-top: 6px; font-size: 11px; color: #999; }
+
+    @media (max-width: 600px) { .chart-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+
+  <div class="header">
+    <h1>📊 成绩分析</h1>
+    <span class="status" id="status">点击"打开文件"开始</span>
+  </div>
+
+  <div class="toolbar">
+    <button id="openBtn">打开文件</button>
+    <div id="selectors" style="display:none; align-items:center; gap:8px; flex-wrap:wrap;">
+      <label>科目:</label>
+      <select id="subjectSelect"></select>
+      <label>班级:</label>
+      <select id="classSelect"><option value="">全年级</option></select>
+      <div class="divider"></div>
+      <label>步长:</label>
+      <select id="stepSelect">
+        <option value="5">5分</option>
+        <option value="10" selected>10分</option>
+        <option value="20">20分</option>
+        <option value="30">30分</option>
+        <option value="custom">自定义</option>
+      </select>
+      <input type="number" id="customStep" placeholder="步长" min="1" max="200" style="display:none;max-width:60px;">
+      <div class="divider"></div>
+      <label>及格:</label>
+      <input type="number" id="passLineInput" value="60" min="1" max="750" style="max-width:55px;">
+      <label>分</label>
+      <div class="divider"></div>
+      <label>优秀:</label>
+      <input type="number" id="excellentInput" value="100" min="1" max="750" style="max-width:55px;">
+      <label>分</label>
+    </div>
+  </div>
+
+  <div class="welcome" id="welcome">
+    <div class="icon">📁</div>
+    <h2>选择Excel成绩文件</h2>
+    <p>支持 .xlsx / .xls 格式</p>
+  </div>
+
+  <div class="dashboard" id="dashboard">
+    <div class="section-title">📋 班级人数概览</div>
+    <div class="overview-card" id="classOverview"></div>
+
+    <div class="section-title">📊 单科分析</div>
+    <div class="chart-row">
+      <div class="chart-card"><div class="chart-container" id="subjectChart"></div></div>
+      <div class="chart-card"><div class="chart-container" id="classRangeCompareChart"></div></div>
+    </div>
+
+    <div class="section-title">🏆 排名</div>
+    <div class="chart-row">
+      <div class="chart-card"><div class="chart-container" id="rankingChart"></div></div>
+      <div class="chart-card"><div class="chart-container" id="classCompareChart"></div></div>
+    </div>
+
+    <div class="section-title">🔬 综合对比</div>
+    <div class="chart-row">
+      <div class="chart-card"><div class="chart-container" id="radarChart"></div></div>
+      <div class="chart-card"><div class="chart-container" id="heatmapChart"></div></div>
+    </div>
+
+    <div class="section-title">📋 分数段明细</div>
+    <div class="chart-row full">
+      <div class="chart-card full"><div class="chart-container extra-tall" id="classDetailChart"></div></div>
+    </div>
+  </div>
+
+  <script src="xlsx.dist/xlsx.full.min.js"></script>
+  <script src="echarts.dist/echarts.min.js"></script>
+  <script src="mobile.js"></script>
+</body>
+</html>

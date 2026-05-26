@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">学生成绩分析</string>
+    <string name="title_activity_main">学生成绩分析</string>
+    <string name="package_name">com.score.analyzer</string>
+    <string name="custom_url_scheme">com.score.analyzer</string>
+</resources>

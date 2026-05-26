@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline';">
+  <title>学生成绩分析工具</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      overflow-x: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1a73e8, #0d47a1);
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header h1 { font-size: 20px; font-weight: 600; }
+    .header .status { font-size: 13px; opacity: 0.9; }
+
+    .toolbar {
+      background: white;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid #e0e0e0;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 56px;
+      z-index: 99;
+    }
+
+    .toolbar button {
+      background: #1a73e8; color: white; border: none;
+      padding: 8px 20px; border-radius: 6px; cursor: pointer;
+      font-size: 14px; font-weight: 500; transition: background 0.2s; white-space: nowrap;
+    }
+    .toolbar button:hover { background: #1557b0; }
+
+    .toolbar select, .toolbar input[type="number"] {
+      padding: 7px 12px; border: 1px solid #d0d0d0; border-radius: 6px;
+      font-size: 14px; background: white; min-width: 80px;
+    }
+
+    .toolbar label { font-size: 13px; color: #666; white-space: nowrap; font-weight: 500; }
+
+    .step-group { display: flex; align-items: center; gap: 4px; }
+    .step-group input[type="number"] {
+      width: 70px; min-width: 70px; padding: 7px 6px; text-align: center;
+    }
+
+    .pass-line-group, .excellent-group { display: flex; align-items: center; gap: 4px; }
+    .pass-line-group input[type="number"], .excellent-group input[type="number"] {
+      width: 65px; min-width: 65px; padding: 7px 6px; text-align: center;
+    }
+
+    .divider {
+      width: 1px; height: 24px; background: #e0e0e0; margin: 0 4px;
+    }
+
+    .welcome {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: calc(100vh - 110px); color: #999;
+    }
+    .welcome .icon { font-size: 72px; margin-bottom: 24px; }
+    .welcome h2 { font-size: 22px; color: #666; margin-bottom: 12px; }
+    .welcome p { font-size: 15px; color: #999; }
+
+    .dashboard { display: none; padding: 20px; gap: 20px; }
+
+    .section-title {
+      font-size: 16px; font-weight: 600; color: #1a73e8;
+      padding: 12px 0 4px 0; border-bottom: 2px solid #1a73e8; margin-bottom: 16px;
+    }
+
+    .chart-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 20px; margin-bottom: 20px;
+    }
+    .chart-row.full { grid-template-columns: 1fr; }
+
+    .chart-card {
+      background: white; border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); min-height: 380px;
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-card .chart-container { width: 100%; height: 340px; }
+    .chart-card .chart-container.tall { height: 420px; }
+    .chart-card .chart-container.extra-tall { height: 500px; }
+
+    /* 班级人数概览表格 */
+    .overview-card {
+      background: white; border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 20px;
+      overflow-x: auto;
+    }
+    .overview-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+    }
+    .overview-table th {
+      background: #1a73e8; color: white;
+      padding: 8px 12px; text-align: center; font-weight: 500;
+      white-space: nowrap;
+    }
+    .overview-table td {
+      padding: 7px 12px; text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+    .overview-table tr:hover td { background: #f5f8ff; }
+    .overview-table .cls-name {
+      font-weight: 600; color: #1a73e8; text-align: left;
+    }
+    .overview-table .total-row td {
+      font-weight: 700; background: #f0f2f5; border-top: 2px solid #ccc;
+    }
+    .overview-table .total-row .cls-name { color: #333; }
+    .missing {
+      color: #e74c3c; font-size: 11px; margin-left: 2px;
+    }
+    .overview-note {
+      margin-top: 8px; font-size: 12px; color: #999;
+    }
+
+    @media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📊 学生成绩分析工具</h1>
+    <span class="status" id="status">点击"打开文件"开始</span>
+  </div>
+
+  <div class="toolbar">
+    <button id="openBtn">打开Excel文件</button>
+    <div id="selectors" style="display:none; align-items:center; gap:12px; flex-wrap:wrap;">
+      <label>科目:</label>
+      <select id="subjectSelect"></select>
+      <label>班级:</label>
+      <select id="classSelect">
+        <option value="">全年级</option>
+      </select>
+      <div class="divider"></div>
+      <label>分数段:</label>
+      <div class="step-group">
+        <select id="stepSelect">
+          <option value="5">5分</option>
+          <option value="10" selected>10分</option>
+          <option value="20">20分</option>
+          <option value="30">30分</option>
+          <option value="custom">自定义...</option>
+        </select>
+        <input type="number" id="customStep" placeholder="输入" min="1" max="200" style="display:none;">
+      </div>
+      <div class="divider"></div>
+      <label>及格线:</label>
+      <div class="pass-line-group">
+        <input type="number" id="passLineInput" value="60" min="1" max="750">
+        <span style="font-size:13px;color:#666;">分</span>
+      </div>
+      <div class="divider"></div>
+      <label>优秀线:</label>
+      <div class="excellent-group">
+        <input type="number" id="excellentInput" value="100" min="1" max="750">
+        <span style="font-size:13px;color:#666;">分</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="welcome" id="welcome">
+    <div class="icon">📁</div>
+    <h2>选择Excel成绩文件开始分析</h2>
+    <p>支持 .xlsx / .xls 格式，自动识别科目、班级、总分列</p>
+  </div>
+
+  <div class="dashboard" id="dashboard">
+    <div class="section-title">📋 班级人数概览</div>
+    <div class="overview-card" id="classOverview"></div>
+
+    <div class="section-title">📊 单科分析</div>
+    <div class="chart-row">
+      <div class="chart-card"><div class="chart-container" id="subjectChart"></div></div>
+      <div class="chart-card"><div class="chart-container" id="classRangeCompareChart"></div></div>
+    </div>
+
+    <div class="section-title">🏆 总分与排名</div>
+    <div class="chart-row">
+      <div class="chart-card"><div class="chart-container" id="rankingChart"></div></div>
+      <div class="chart-card"><div class="chart-container" id="classCompareChart"></div></div>
+    </div>
+
+    <div class="section-title">🔬 综合对比</div>
+    <div class="chart-row">
+      <div class="chart-card"><div class="chart-container" id="radarChart"></div></div>
+      <div class="chart-card"><div class="chart-container" id="heatmapChart"></div></div>
+    </div>
+
+    <div class="section-title">📋 各班级分数段明细</div>
+    <div class="chart-row full">
+      <div class="chart-card full"><div class="chart-container extra-tall" id="classDetailChart"></div></div>
+    </div>
+  </div>
+
+  <script src="./renderer.js"></script>
+</body>
+</html>
